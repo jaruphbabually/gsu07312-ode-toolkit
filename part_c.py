@@ -115,7 +115,7 @@ def run_cli() -> None:
     print("Assumptions: constant ambient T_env, uniform object temperature, rate proportional to (T - T_env).")
     try:
         if read_yes_no("Use defaults (T_env=25°C, T(0)=90°C, T(10)=60°C, T(30), h=2.0 & 0.5)?", default=True):
-            params = dict(DEFAULTS)
+            res = solve_part_c()
         else:
             t0 = read_float("Initial time t0 (min)", default=DEFAULTS["t0"])
             T_env = read_float("Ambient temperature T_env (°C)", default=DEFAULTS["T_env"])
@@ -125,8 +125,7 @@ def run_cli() -> None:
             t_end = read_float("Target time t_end (min)", default=DEFAULTS["t_end"], min_val=t0 + 1e-6)
             h1 = read_float("Coarse step size h1 (min)", default=DEFAULTS["h1"], min_val=1e-6)
             h2 = read_float("Fine step size h2 (min)", default=DEFAULTS["h2"], min_val=1e-6)
-            params = dict(t0=t0, T0=T0, t1=t1, T1=T1, T_env=T_env, t_end=t_end, h1=h1, h2=h2)
-        res = solve_part_c(**params)
+            res = solve_part_c(t0=t0, T0=T0, t1=t1, T1=T1, T_env=T_env, t_end=t_end, h1=h1, h2=h2)
     except (BackRequested, CancelRequested) as exc:
         print("Returning to previous menu." if isinstance(exc, BackRequested) else "Part C cancelled.")
         return
