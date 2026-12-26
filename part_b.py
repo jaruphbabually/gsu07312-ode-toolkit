@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from fractions import Fraction
 import math
 from typing import Any
 
@@ -81,9 +82,9 @@ def _to_sympy_num(val: float) -> sp.Expr:
         raise ValueError("Numeric parameter must be finite.")
     if fval.is_integer():
         return sp.Integer(int(fval))
-    rat = sp.Rational(str(fval)).limit_denominator(10000)
-    if math.isclose(float(rat), fval, rel_tol=1e-12, abs_tol=1e-12):
-        return rat
+    frac = Fraction(str(fval)).limit_denominator(10000)
+    if math.isclose(float(frac), fval, rel_tol=1e-12, abs_tol=1e-12):
+        return sp.Rational(frac.numerator, frac.denominator)
     return sp.Float(fval)
 
 
@@ -128,11 +129,10 @@ def check_substitution(
     """Substitute sol_expr into a*y'' + b*y' + c*y - f(x) and verify residual == 0."""
     a_s, b_s, c_s = _to_sympy_num(a), _to_sympy_num(b), _to_sympy_num(c)
     raw = a_s * sp.diff(sol_expr, x, 2) + b_s * sp.diff(sol_expr, x) + c_s * sol_expr - f_expr
-    residual: Any = sp.simplify(raw)
-    is_valid = bool(residual == 0 or (isinstance(residual, sp.Expr) and residual.equals(0)))
-    if is_valid:
-        residual = sp.Integer(0)
-    return residual, is_valid
+    residual: sp.Expr = sp.simplify(raw)
+    if residual == sp.S.Zero or residual.equals(0):
+        return sp.S.Zero, True
+    return residual, False
 
 
 def solve_second_order(
