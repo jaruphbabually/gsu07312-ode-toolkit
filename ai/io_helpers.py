@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from fractions import Fraction
 import math
+import os
 import re
 import sys
 from typing import Mapping, Optional, Sequence, Tuple, Union
@@ -42,10 +43,52 @@ def set_ascii_mode(enabled: bool) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Placeholder ANSI style helpers (to be themed in feat/ui-polish)
+# ANSI color helpers (active only on UTF-8 TTY when NO_COLOR is unset)
 # ---------------------------------------------------------------------------
 
 _ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*m")
+_ANSI_RESET = "\033[0m"
+_ANSI_LIGHT_BLUE = "\033[1;96m"
+_ANSI_BRIGHT_BLUE = "\033[1;94m"
+_ANSI_GREEN = "\033[1;92m"
+_ANSI_YELLOW = "\033[1;93m"
+_ANSI_RED = "\033[1;91m"
+_ANSI_CYAN = "\033[96m"
+_ANSI_DIM = "\033[2m"
+
+_LOGO_ODE: Tuple[str, ...] = (
+    r"  ___  ____  _____ ",
+    r" / _ \|  _ \| ____|",
+    r"| | | | | | |  _|  ",
+    r"| |_| | |_| | |___ ",
+    r" \___/|____/|_____|",
+)
+
+_LOGO_SOLVER: Tuple[str, ...] = (
+    r" ____   ___  _    __     __ _____ ____  ",
+    r"/ ___| / _ \| |   \ \   / /| ____|  _ \ ",
+    r"\___ \| | | | |    \ \ / / |  _| | |_) |",
+    r" ___) | |_| | |___  \ V /  | |___|  _ < ",
+    "|____/ \\___/|_____|  \\_/   |_____|_| \\_\\",
+)
+
+
+def _use_color() -> bool:
+    """Return True when ANSI colors should be emitted to stdout."""
+    if ASCII_MODE:
+        return False
+    if os.environ.get("NO_COLOR"):
+        return False
+    isatty = getattr(sys.stdout, "isatty", None)
+    return bool(isatty and isatty())
+
+
+def _wrap_ansi(text: str, code: str) -> str:
+    """Wrap text in an ANSI escape code when color output is enabled."""
+    s = str(text)
+    if not s or not _use_color():
+        return s
+    return f"{code}{s}{_ANSI_RESET}"
 
 
 def strip_ansi(text: str) -> str:
@@ -54,43 +97,43 @@ def strip_ansi(text: str) -> str:
 
 
 def style_title(text: str) -> str:
-    """Placeholder style for banner titles."""
-    return str(text)
+    """Bold light blue / bright cyan for banner titles."""
+    return _wrap_ansi(text, _ANSI_LIGHT_BLUE)
 
 
 def style_heading(text: str) -> str:
-    """Placeholder style for section headers."""
-    return str(text)
+    """Bold light blue / bright cyan for section headers."""
+    return _wrap_ansi(text, _ANSI_LIGHT_BLUE)
 
 
 def style_accent(text: str) -> str:
-    """Placeholder style for highlighted labels or values."""
-    return str(text)
+    """Bold bright blue for highlighted labels and menu keys."""
+    return _wrap_ansi(text, _ANSI_BRIGHT_BLUE)
 
 
 def style_muted(text: str) -> str:
-    """Placeholder style for secondary hints and subtitles."""
-    return str(text)
+    """Subtle dim styling for hints, subtitles, and borders."""
+    return _wrap_ansi(text, _ANSI_DIM)
 
 
 def style_success(text: str) -> str:
-    """Placeholder style for success messages."""
-    return str(text)
+    """Bold bright green for PASS statuses and valid checks."""
+    return _wrap_ansi(text, _ANSI_GREEN)
 
 
 def style_warning(text: str) -> str:
-    """Placeholder style for warning messages."""
-    return str(text)
+    """Bold yellow for warnings and invalid input hints."""
+    return _wrap_ansi(text, _ANSI_YELLOW)
 
 
 def style_error(text: str) -> str:
-    """Placeholder style for validation and runtime error messages."""
-    return str(text)
+    """Bold red for errors and FAIL statuses."""
+    return _wrap_ansi(text, _ANSI_RED)
 
 
 def style_math(text: str) -> str:
-    """Placeholder style for formatted equations and expressions."""
-    return str(text)
+    """Bright cyan styling for formatted equations and expressions."""
+    return _wrap_ansi(text, _ANSI_CYAN)
 
 
 # ---------------------------------------------------------------------------
@@ -194,7 +237,7 @@ def _format_prompt(prompt: str, hint: str = "") -> str:
     if base.endswith(":"):
         base = base[:-1].rstrip()
     if hint:
-        return f"{base} {hint}: "
+        return f"{base} {style_muted(hint)}: "
     return f"{base}: "
 
 
@@ -222,23 +265,23 @@ def read_float(
             if default is not None:
                 value = float(default)
             else:
-                print(style_error("Input is required. Enter a real number."))
+                print(style_warning("Input is required. Enter a real number."))
                 continue
         else:
             try:
                 value = _parse_float_token(raw)
             except (ValueError, ZeroDivisionError):
-                print(style_error("Invalid number. Enter a real number (e.g. 2.5 or 1/4)."))
+                print(style_warning("Invalid number. Enter a real number (e.g. 2.5 or 1/4)."))
                 continue
 
         if not allow_zero and value == 0.0:
-            print(style_error("Value cannot be zero."))
+            print(style_warning("Value cannot be zero."))
             continue
         if min_val is not None and value < min_val:
-            print(style_error(f"Value must be at least {format_number(min_val)}."))
+            print(style_warning(f"Value must be at least {format_number(min_val)}."))
             continue
         if max_val is not None and value > max_val:
-            print(style_error(f"Value must be at most {format_number(max_val)}."))
+            print(style_warning(f"Value must be at most {format_number(max_val)}."))
             continue
         return value
 
@@ -262,20 +305,20 @@ def read_int(
             if default is not None:
                 value = int(default)
             else:
-                print(style_error("Input is required. Enter an integer."))
+                print(style_warning("Input is required. Enter an integer."))
                 continue
         else:
             try:
                 value = int(raw)
             except ValueError:
-                print(style_error("Invalid integer. Please enter a whole number."))
+                print(style_warning("Invalid integer. Please enter a whole number."))
                 continue
 
         if min_val is not None and value < min_val:
-            print(style_error(f"Value must be at least {min_val}."))
+            print(style_warning(f"Value must be at least {min_val}."))
             continue
         if max_val is not None and value > max_val:
-            print(style_error(f"Value must be at most {max_val}."))
+            print(style_warning(f"Value must be at most {max_val}."))
             continue
         return value
 
@@ -327,7 +370,7 @@ def read_choice(
         if not raw:
             if default is not None and default.lower() in lower_to_key:
                 return lower_to_key[default.lower()]
-            print(style_error(f"Please choose one of: {', '.join(keys)}."))
+            print(style_warning(f"Please choose one of: {', '.join(keys)}."))
             continue
 
         lower = raw.lower()
@@ -339,7 +382,7 @@ def read_choice(
             if 1 <= idx <= len(keys):
                 return keys[idx - 1]
 
-        print(style_error(f"Invalid choice '{raw}'. Valid options: {', '.join(keys)}."))
+        print(style_warning(f"Invalid choice '{raw}'. Valid options: {', '.join(keys)}."))
 
 
 def read_yes_no(
@@ -364,7 +407,7 @@ def read_yes_no(
         if not raw:
             if default is not None:
                 return default
-            print(style_error("Please answer 'y' or 'n'."))
+            print(style_warning("Please answer 'y' or 'n'."))
             continue
 
         lower = raw.lower()
@@ -372,7 +415,7 @@ def read_yes_no(
             return True
         if lower in {"n", "no"}:
             return False
-        print(style_error("Please enter 'y' (yes) or 'n' (no)."))
+        print(style_warning("Please enter 'y' (yes) or 'n' (no)."))
 
 
 def read_pair(
@@ -398,7 +441,7 @@ def read_pair(
             if default is not None:
                 first, second = float(default[0]), float(default[1])
             else:
-                print(style_error("Enter two numbers separated by a comma or space (e.g. 0, 1)."))
+                print(style_warning("Enter two numbers separated by a comma or space (e.g. 0, 1)."))
                 continue
         else:
             cleaned = raw.strip()
@@ -413,21 +456,21 @@ def read_pair(
                 parts = [part for part in re.split(r"[\s,]+", cleaned) if part]
 
             if len(parts) != 2:
-                print(style_error("Please enter exactly two numbers (e.g. 0, 1)."))
+                print(style_warning("Please enter exactly two numbers (e.g. 0, 1)."))
                 continue
 
             try:
                 first = _parse_float_token(parts[0])
                 second = _parse_float_token(parts[1])
             except (ValueError, ZeroDivisionError):
-                print(style_error("Both entries must be valid real numbers (e.g. 0, 1.5)."))
+                print(style_warning("Both entries must be valid real numbers (e.g. 0, 1.5)."))
                 continue
 
         if min_val is not None and (first < min_val or second < min_val):
-            print(style_error(f"Both values must be at least {format_number(min_val)}."))
+            print(style_warning(f"Both values must be at least {format_number(min_val)}."))
             continue
         if max_val is not None and (first > max_val or second > max_val):
-            print(style_error(f"Both values must be at most {format_number(max_val)}."))
+            print(style_warning(f"Both values must be at most {format_number(max_val)}."))
             continue
         return (first, second)
 
@@ -461,7 +504,7 @@ def read_expr(
             if default is not None:
                 raw = default
             else:
-                print(style_error("Expression cannot be empty."))
+                print(style_warning("Expression cannot be empty."))
                 continue
 
         try:
@@ -473,18 +516,18 @@ def read_expr(
                 evaluate=True,
             )
         except Exception as exc:
-            print(style_error(f"Could not parse expression ({exc}). Try standard syntax like 2*x + sin(x)."))
+            print(style_warning(f"Could not parse expression ({exc}). Try standard syntax like 2*x + sin(x)."))
             continue
 
         if not isinstance(expr, sp.Expr):
-            print(style_error("Input must evaluate to a mathematical expression."))
+            print(style_warning("Input must evaluate to a mathematical expression."))
             continue
 
         unexpected = expr.free_symbols - allowed_symbols
         if unexpected:
             bad = ", ".join(sorted(str(sym) for sym in unexpected))
             print(
-                style_error(
+                style_warning(
                     f"Unknown variable(s): {bad}. Allowed variable(s): {allowed_names}."
                 )
             )
@@ -600,38 +643,55 @@ def format_second_order_ode(
 
 
 def print_banner(title: str, subtitle: str = "", *, width: int = 64) -> None:
-    """Print a framed title banner (Unicode double-border or plain ASCII)."""
-    lines = [title]
+    """Print a framed ODE SOLVER ASCII art banner with centered title and subtitle."""
+    logo_lines = [
+        f"{style_title(ode_part)}   {style_success(solver_part)}"
+        for ode_part, solver_part in zip(_LOGO_ODE, _LOGO_SOLVER)
+    ]
+    text_lines = [style_title(title)]
     if subtitle:
-        lines.append(subtitle)
+        text_lines.append(style_muted(subtitle))
 
-    inner_width = max(width - 2, max(len(strip_ansi(line)) for line in lines) + 4)
+    content_widths = [len(strip_ansi(line)) for line in (*logo_lines, *text_lines)]
+    inner_width = max(width - 2, max(content_widths) + 4)
 
     if ASCII_MODE:
         tl, tr, bl, br, horiz, vert = "+", "+", "+", "+", "=", "|"
+        ml, mr, div_ch = "+", "+", "-"
     else:
         tl, tr, bl, br, horiz, vert = "╔", "╗", "╚", "╝", "═", "║"
+        ml, mr, div_ch = "╟", "╢", "─"
 
-    top = f"{tl}{horiz * inner_width}{tr}"
-    bottom = f"{bl}{horiz * inner_width}{br}"
-
-    print(top)
-    for idx, line in enumerate(lines):
-        styled = style_title(line) if idx == 0 else style_muted(line)
-        pad_total = inner_width - len(strip_ansi(line))
+    def _framed_center(styled_line: str) -> str:
+        pad_total = inner_width - len(strip_ansi(styled_line))
         pad_left = pad_total // 2
         pad_right = pad_total - pad_left
-        print(f"{vert}{' ' * pad_left}{styled}{' ' * pad_right}{vert}")
-    print(bottom)
+        v = style_muted(vert)
+        return f"{v}{' ' * pad_left}{styled_line}{' ' * pad_right}{v}"
+
+    print(style_muted(f"{tl}{horiz * inner_width}{tr}"))
+    for line in logo_lines:
+        print(_framed_center(line))
+    print(style_muted(f"{ml}{div_ch * inner_width}{mr}"))
+    for line in text_lines:
+        print(_framed_center(line))
+    print(style_muted(f"{bl}{horiz * inner_width}{br}"))
 
 
 def print_header(title: str, *, width: int = 64) -> None:
-    """Print a section heading with an underline rule."""
-    rule_char = "-" if ASCII_MODE else "─"
-    rule_width = max(width, len(strip_ansi(title)))
+    """Print a framed section header (Unicode box or plain ASCII +, -, |)."""
+    inner_width = max(width - 2, len(strip_ansi(title)) + 2)
+    if ASCII_MODE:
+        tl, tr, bl, br, horiz, vert = "+", "+", "+", "+", "-", "|"
+    else:
+        tl, tr, bl, br, horiz, vert = "┌", "┐", "└", "┘", "─", "│"
+
+    pad_right = inner_width - len(strip_ansi(title)) - 1
+    v = style_muted(vert)
     print()
-    print(style_heading(title))
-    print(rule_char * rule_width)
+    print(style_muted(f"{tl}{horiz * inner_width}{tr}"))
+    print(f"{v} {style_heading(title)}{' ' * pad_right}{v}")
+    print(style_muted(f"{bl}{horiz * inner_width}{br}"))
 
 
 def print_step(step_num: Union[int, str], title: str, detail: str = "") -> None:
@@ -683,7 +743,16 @@ def print_table(
     str_headers = [str(h) for h in headers]
     str_rows: list[list[str]] = []
     for row in rows:
-        cells = [str(cell) for cell in row[:col_count]]
+        cells: list[str] = []
+        for raw_cell in row[:col_count]:
+            text = str(raw_cell)
+            plain = strip_ansi(text).strip()
+            if "\x1b[" not in text:
+                if plain == "PASS":
+                    text = style_success(text)
+                elif plain == "FAIL":
+                    text = style_error(text)
+            cells.append(text)
         if len(cells) < col_count:
             cells.extend([""] * (col_count - len(cells)))
         str_rows.append(cells)
@@ -694,7 +763,9 @@ def print_table(
         if alignments is not None and col_idx < len(alignments):
             code = alignments[col_idx].lower()[:1]
             col_aligns.append(code if code in {"l", "r", "c"} else "l")
-        elif str_rows and all(_is_numeric_cell(r[col_idx]) for r in str_rows if r[col_idx].strip()):
+        elif str_rows and all(
+            _is_numeric_cell(r[col_idx]) for r in str_rows if strip_ansi(r[col_idx]).strip()
+        ):
             col_aligns.append("r")
         else:
             col_aligns.append("l")
@@ -715,15 +786,17 @@ def print_table(
         ml, mm, mr = "├", "┼", "┤"
         bl, bm, br = "└", "┴", "┘"
 
+    v_styled = style_muted(v_ch)
+
     def _rule(left: str, mid: str, right: str) -> str:
-        return left + mid.join(h_ch * (w + 2) for w in widths) + right
+        return style_muted(left + mid.join(h_ch * (w + 2) for w in widths) + right)
 
     def _row_line(cells: Sequence[str], aligns: Sequence[str]) -> str:
         padded = [
             f" {_pad_cell(cell, widths[i], aligns[i])} "
             for i, cell in enumerate(cells)
         ]
-        return v_ch + v_ch.join(padded) + v_ch
+        return v_styled + v_styled.join(padded) + v_styled
 
     if title:
         print(style_heading(title))
@@ -736,5 +809,5 @@ def print_table(
             print(_row_line(row, col_aligns))
     else:
         empty_width = sum(w + 2 for w in widths) + (col_count - 1)
-        print(f"{v_ch}{_pad_cell(style_muted('(no data)'), empty_width, 'c')}{v_ch}")
+        print(f"{v_styled}{_pad_cell(style_muted('(no data)'), empty_width, 'c')}{v_styled}")
     print(_rule(bl, bm, br))

@@ -118,16 +118,21 @@ def plot_curves(
             else:
                 ax.plot(xs, ys, **kwargs)
 
-        ax.set_title(title)
-        ax.set_xlabel(xlabel)
-        ax.set_ylabel(ylabel)
+        ax.set_title(title, fontsize=13, fontweight="bold", pad=12)
+        ax.set_xlabel(xlabel, fontsize=11, labelpad=6)
+        ax.set_ylabel(ylabel, fontsize=11, labelpad=6)
+        ax.tick_params(labelsize=10)
+        ax.margins(x=0.03, y=0.08)
+        ax.spines["top"].set_alpha(0.3)
+        ax.spines["right"].set_alpha(0.3)
         if show_grid:
-            ax.grid(True, linestyle="--", alpha=0.5)
+            ax.set_axisbelow(True)
+            ax.grid(True, linestyle="--", linewidth=0.7, alpha=0.4)
         if has_labels:
-            ax.legend()
+            ax.legend(fontsize=9.5, frameon=True, framealpha=0.92, edgecolor="#cccccc")
 
-        fig.tight_layout()
-        fig.savefig(out_path, dpi=150)
+        fig.tight_layout(pad=1.2)
+        fig.savefig(out_path, dpi=180, bbox_inches="tight")
     finally:
         plt.close(fig)
 
