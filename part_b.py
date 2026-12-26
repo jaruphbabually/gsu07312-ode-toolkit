@@ -207,7 +207,8 @@ def _display_solution(
         print(f"Equation: {format_second_order_ode(a, b, c, f_expr)}")
     if x0 is not None and y0 is not None and dy0 is not None:
         x0_s, y0_s, dy0_s = format_number(x0), format_number(y0), format_number(dy0)
-        print(f"Initial conditions: {style_math(f'y({x0_s}) = {y0_s},  y\'({x0_s}) = {dy0_s}')}")
+        ic_text = f"y({x0_s}) = {y0_s},  y'({x0_s}) = {dy0_s}"
+        print(f"Initial conditions: {style_math(ic_text)}")
 
     res = solve_second_order(a, b, c, f_expr, x0=x0, y0=y0, dy0=dy0)
     cls = res["classification"]

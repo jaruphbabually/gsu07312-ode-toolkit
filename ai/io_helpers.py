@@ -514,7 +514,7 @@ def confirm_action(
 # ---------------------------------------------------------------------------
 
 def format_number(
-    value: Union[float, int, sp.Basic],
+    value: Union[float, int, sp.Expr],
     precision: int = 4,
     *,
     trim_zeros: bool = True,
@@ -549,7 +549,7 @@ def format_number(
 
 
 def format_term(
-    coeff: Union[float, int, sp.Basic],
+    coeff: Union[float, int, sp.Expr],
     var: str = "",
     *,
     first: bool = False,
@@ -574,9 +574,9 @@ def format_term(
 
 
 def format_second_order_ode(
-    a: Union[float, int, sp.Basic],
-    b: Union[float, int, sp.Basic],
-    c: Union[float, int, sp.Basic],
+    a: Union[float, int, sp.Expr],
+    b: Union[float, int, sp.Expr],
+    c: Union[float, int, sp.Expr],
     rhs: Union[str, float, int, sp.Basic] = "0",
     *,
     var: str = "y",

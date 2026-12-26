@@ -104,7 +104,9 @@ def check_substitution(
             residual = sp.simplify(diff_eq.subs(y_func, candidate).doit())
         else:
             # Implicit solution F(x, y) = C -> dy/dx = -(dF/dx) / (dF/dy)
-            F_expr = sol_expr.lhs - sol_expr.rhs
+            lhs_expr: Any = sol_expr.lhs
+            rhs_expr: Any = sol_expr.rhs
+            F_expr: Any = lhs_expr - rhs_expr
             tmp_y = sp.Dummy("y")
             if F_expr.has(y_func):
                 F_sub = F_expr.subs(y_func, tmp_y)
