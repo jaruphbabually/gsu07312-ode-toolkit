@@ -6,8 +6,8 @@ import math
 from typing import Any, Callable, Dict, List, Sequence, Tuple
 
 from ai.io_helpers import (
-    BackRequested, CancelRequested, format_number,
-    print_header, print_step, print_table, read_float, read_yes_no,
+    BackRequested, CancelRequested, format_number, print_header,
+    print_step, print_table, read_float, read_yes_no, style_muted,
 )
 from ai.plotting import plot_curves
 
@@ -117,14 +117,15 @@ def run_cli() -> None:
         if read_yes_no("Use defaults (T_env=25°C, T(0)=90°C, T(10)=60°C, T(30), h=2.0 & 0.5)?", default=True):
             res = solve_part_c()
         else:
-            t0 = read_float("Initial time t0 (min)", default=DEFAULTS["t0"])
-            T_env = read_float("Ambient temperature T_env (°C)", default=DEFAULTS["T_env"])
-            T0 = read_float("Initial temperature T(t0) (°C)", default=DEFAULTS["T0"])
-            t1 = read_float("Calibration time t1 (min)", default=DEFAULTS["t1"], min_val=t0 + 1e-6)
-            T1 = read_float("Calibration temperature T(t1) (°C)", default=DEFAULTS["T1"])
-            t_end = read_float("Target time t_end (min)", default=DEFAULTS["t_end"], min_val=t0 + 1e-6)
-            h1 = read_float("Coarse step size h1 (min)", default=DEFAULTS["h1"], min_val=1e-6)
-            h2 = read_float("Fine step size h2 (min)", default=DEFAULTS["h2"], min_val=1e-6)
+            print(style_muted("  Example: t0=0, T_env=25, T(0)=90, t1=10, T(10)=60, t_end=30, h1=2.0, h2=0.5"))
+            t0 = read_float("Initial time t0 (min) " + style_muted("(e.g. 0)"), default=DEFAULTS["t0"])
+            T_env = read_float("Ambient temperature T_env (°C) " + style_muted("(e.g. 25)"), default=DEFAULTS["T_env"])
+            T0 = read_float(f"Initial temperature T({format_number(t0)}) (°C) " + style_muted("(e.g. 90)"), default=DEFAULTS["T0"])
+            t1 = read_float("Calibration time t1 (min) " + style_muted("(e.g. 10)"), default=DEFAULTS["t1"], min_val=t0 + 1e-6)
+            T1 = read_float(f"Calibration temperature T({format_number(t1)}) (°C) " + style_muted("(e.g. 60)"), default=DEFAULTS["T1"])
+            t_end = read_float("Target time t_end (min) " + style_muted("(e.g. 30)"), default=DEFAULTS["t_end"], min_val=t0 + 1e-6)
+            h1 = read_float("Coarse step size h1 (min) " + style_muted("(e.g. 2.0)"), default=DEFAULTS["h1"], min_val=1e-6)
+            h2 = read_float("Fine step size h2 (min) " + style_muted("(e.g. 0.5)"), default=DEFAULTS["h2"], min_val=1e-6)
             res = solve_part_c(t0=t0, T0=T0, t1=t1, T1=T1, T_env=T_env, t_end=t_end, h1=h1, h2=h2)
     except (BackRequested, CancelRequested) as exc:
         print("Returning to previous menu." if isinstance(exc, BackRequested) else "Part C cancelled.")

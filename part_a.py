@@ -17,6 +17,7 @@ from ai.io_helpers import (
     read_yes_no,
     style_error,
     style_math,
+    style_muted,
     style_success,
     style_warning,
 )
@@ -314,7 +315,8 @@ def _format_eq(eq: Any) -> str:
 def _prompt_optional_ics() -> Optional[Tuple[float, float]]:
     """Ask if the user wants to apply an initial condition y(x0) = y0."""
     if read_yes_no("Apply initial condition y(x0) = y0?", default=False):
-        return read_pair("Enter (x0, y0)")
+        print(style_muted("  Example: for x0 = 0, y(0) = 1, enter 0, 1"))
+        return read_pair("Enter (x0, y0) " + style_muted("(e.g. 0, 1)"))
     return None
 
 
@@ -437,23 +439,32 @@ def run_cli() -> None:
             return
 
         try:
-            if choice in {"1", "2"}:
-                label = "Variable Separable" if choice == "1" else "Homogeneous"
+            if choice == "1":
+                print(style_muted("  Example: enter 2*x*y or (x + 1)/y**2 (use * for multiply, ** for powers)."))
                 rhs = read_expr("Enter RHS f(x, y) for dy/dx = f(x, y)", xy_vars)
                 print(f"Equation: {style_math(f'dy/dx = {rhs}')}")
                 ics = _prompt_optional_ics()
                 print()
-                _display_first_order(label, rhs, ics, echo_eq=False)
+                _display_first_order("Variable Separable", rhs, ics, echo_eq=False)
+            elif choice == "2":
+                print(style_muted("  Example: enter (x + y)/x or (x**2 + y**2)/(x*y) (use * for multiply, ** for powers)."))
+                rhs = read_expr("Enter RHS F(y/x) for dy/dx = F(y/x)", xy_vars)
+                print(f"Equation: {style_math(f'dy/dx = {rhs}')}")
+                ics = _prompt_optional_ics()
+                print()
+                _display_first_order("Homogeneous", rhs, ics, echo_eq=False)
             elif choice == "3":
-                M = read_expr("Enter M(x, y) for M dx + N dy = 0", xy_vars)
-                N = read_expr("Enter N(x, y) for M dx + N dy = 0", xy_vars)
+                print(style_muted("  Format: M(x, y) dx + N(x, y) dy = 0 (use * for multiply, ** for powers)."))
+                M = read_expr("Enter M(x, y) " + style_muted("(dx term, e.g. 2*x*y + 3)"), xy_vars)
+                N = read_expr("Enter N(x, y) " + style_muted("(dy term, e.g. x**2 + 4*y)"), xy_vars)
                 print(f"Equation: {style_math(f'({M}) dx + ({N}) dy = 0')}")
                 ics = _prompt_optional_ics()
                 print()
                 _display_exact(M, N, ics, echo_eq=False)
             elif choice == "4":
-                P = read_expr("Enter P(x) for dy/dx + P(x)*y = Q(x)", x_vars)
-                Q = read_expr("Enter Q(x) for dy/dx + P(x)*y = Q(x)", x_vars)
+                print(style_muted("  Format: dy/dx + P(x)*y = Q(x)  (P(x) multiplies y; Q(x) is the RHS)."))
+                P = read_expr("Enter P(x) " + style_muted("(coeff of y, e.g. 2 or 1/x)"), x_vars)
+                Q = read_expr("Enter Q(x) " + style_muted("(RHS, e.g. exp(-x) or x**2)"), x_vars)
                 print(f"Equation: {style_math(f'dy/dx + ({P})*y = {Q}')}")
                 ics = _prompt_optional_ics()
                 print()

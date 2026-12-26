@@ -60,7 +60,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         "5": tests.run_cli,
     }
 
-    print_banner("GSU 07312 ODE Toolkit", "Arusha Technical College | Beatrice Michael")
+    print_banner("GSU 07312 ODE Toolkit", "Arusha Technical College | Group 6")
 
     while True:
         print_header("Main Menu")
