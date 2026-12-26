@@ -22,6 +22,7 @@ from ai.io_helpers import (
     read_yes_no,
     style_error,
     style_math,
+    style_muted,
     style_success,
     style_warning,
 )
@@ -257,19 +258,26 @@ def run_cli() -> None:
 
         try:
             if choice == "0":
-                a = read_float("Coefficient a (of y'', non-zero)", allow_zero=False)
-                b = read_float("Coefficient b (of y')", default=0.0)
-                c = read_float("Coefficient c (of y)", default=0.0)
-                f_expr = read_expr("Forcing term f(x)", {"x": X_SYM}, default="0")
+                print(style_muted("  Example: for y'' - 3y' + 2y = 10, enter a=1, b=-3, c=2, f(x)=10 (use * and **)."))
+                a = read_float("Coefficient a " + style_muted("(of y'', non-zero, e.g. 1)"), allow_zero=False)
+                b = read_float("Coefficient b " + style_muted("(of y', e.g. -3)"), default=0.0)
+                c = read_float("Coefficient c " + style_muted("(of y, e.g. 2)"), default=0.0)
+                f_expr = read_expr(
+                    "Forcing term f(x) " + style_muted("(e.g. 0, 10, exp(-x), or sin(x))"),
+                    {"x": X_SYM},
+                    default="0",
+                )
                 print(f"Equation: {format_second_order_ode(a, b, c, f_expr)}")
 
                 x0: float | None = None
                 y0: float | None = None
                 dy0: float | None = None
                 if read_yes_no("Apply initial conditions y(x0) and y'(x0)?", default=False):
-                    x0 = read_float("Initial point x0", default=0.0)
-                    y0 = read_float(f"Initial value y({format_number(x0)})")
-                    dy0 = read_float(f"Initial derivative y'({format_number(x0)})")
+                    print(style_muted("  Example: x0 = 0, y(0) = 2, y'(0) = 3"))
+                    x0 = read_float("Initial point x0 " + style_muted("(e.g. 0)"), default=0.0)
+                    x0_s = format_number(x0)
+                    y0 = read_float(f"Initial value y({x0_s}) " + style_muted(f"(e.g. y({x0_s}) = 2)"))
+                    dy0 = read_float(f"Initial derivative y'({x0_s}) " + style_muted(f"(e.g. y'({x0_s}) = 3)"))
                 print()
                 _display_solution(a, b, c, f_expr, x0, y0, dy0, echo_eq=False)
             else:

@@ -19,6 +19,7 @@ from ai.io_helpers import (
     read_yes_no,
     style_error,
     style_math,
+    style_muted,
     style_success,
     style_warning,
 )
@@ -153,12 +154,13 @@ def run_cli() -> None:
             a, b, c = DEFAULTS["a"], DEFAULTS["b"], DEFAULTS["c"]
             d, y0, dy0 = DEFAULTS["d"], DEFAULTS["y0"], DEFAULTS["dy0"]
         else:
-            a = read_float("Coefficient a (of y'', non-zero)", default=DEFAULTS["a"], allow_zero=False)
-            b = read_float("Coefficient b (of y')", default=DEFAULTS["b"])
-            c = read_float("Coefficient c (of y)", default=DEFAULTS["c"])
-            d = read_float("Constant forcing term d", default=DEFAULTS["d"])
-            y0 = read_float("Initial value y(0)", default=DEFAULTS["y0"])
-            dy0 = read_float("Initial derivative y'(0)", default=DEFAULTS["dy0"])
+            print(style_muted("  Example: for y'' + 3y' + 2y = 2 with y(0)=0, y'(0)=0, enter a=1, b=3, c=2, d=2, y0=0, dy0=0"))
+            a = read_float("Coefficient a " + style_muted("(of y'', non-zero, e.g. 1)"), default=DEFAULTS["a"], allow_zero=False)
+            b = read_float("Coefficient b " + style_muted("(of y', e.g. 3)"), default=DEFAULTS["b"])
+            c = read_float("Coefficient c " + style_muted("(of y, e.g. 2)"), default=DEFAULTS["c"])
+            d = read_float("Constant forcing term d " + style_muted("(RHS, e.g. 2)"), default=DEFAULTS["d"])
+            y0 = read_float("Initial value y(0) " + style_muted("(e.g. 0)"), default=DEFAULTS["y0"])
+            dy0 = read_float("Initial derivative y'(0) " + style_muted("(e.g. 0)"), default=DEFAULTS["dy0"])
 
         print()
         print(f"Equation: {format_second_order_ode(a, b, c, d)}")
