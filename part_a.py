@@ -62,7 +62,7 @@ WORKED_EXAMPLES: List[Dict[str, Any]] = [
 # Pure SymPy solver functions (no input() or print())
 # ---------------------------------------------------------------------------
 
-def _to_sympy_val(val: Any) -> sp.Expr:
+def _to_sympy_val(val: Any) -> Any:
     """Convert numeric inputs cleanly to exact SymPy values when possible."""
     if isinstance(val, sp.Expr):
         return val
@@ -71,7 +71,12 @@ def _to_sympy_val(val: Any) -> sp.Expr:
     return sp.nsimplify(val, rational=False)
 
 
-def _first_solution(sol: Any) -> sp.Eq:
+def _is_zero(expr: Any) -> bool:
+    """Safely check whether a SymPy expression simplifies to zero."""
+    return bool(expr == 0 or (isinstance(expr, sp.Expr) and expr.equals(0)))
+
+
+def _first_solution(sol: Any) -> Any:
     """Extract a single Eq from a dsolve return value (Eq or list of Eqs)."""
     if isinstance(sol, list):
         if not sol:
@@ -105,18 +110,18 @@ def check_substitution(
                 F_sub = F_expr.subs(y_func, tmp_y)
             else:
                 y_name = getattr(y_func.func, "__name__", "y")
-                matches = [s for s in F_expr.free_symbols if s.name == y_name]
+                matches = [s for s in F_expr.free_symbols if str(s) == y_name]
                 F_sub = F_expr.subs(matches[0], tmp_y) if matches else F_expr
             dF_dx = sp.diff(F_sub, x)
             dF_dy = sp.diff(F_sub, tmp_y)
-            if dF_dy == 0:
+            if _is_zero(dF_dy):
                 return sp.nan, False
             dy_dx = (-dF_dx / dF_dy).subs(tmp_y, y_func)
             residual = sp.simplify(diff_eq.subs(sp.Derivative(y_func, x), dy_dx))
     else:
         residual = sp.simplify(diff_eq.subs(y_func, sol_expr).doit())
 
-    is_valid = bool(residual == 0 or residual.equals(0))
+    is_valid = _is_zero(residual)
     if is_valid:
         residual = sp.Integer(0)
     return residual, is_valid
@@ -137,8 +142,8 @@ def solve_first_order(
     hint: Optional[str] = None
     try:
         hints = sp.classify_ode(ode, y_func)
-        if hints:
-            hint = hints[0]
+        if isinstance(hints, tuple) and hints:
+            hint = str(hints[0])
     except Exception:
         hint = None
 
@@ -155,18 +160,19 @@ def solve_first_order(
             # Fallback: solve general solution constant directly from (x0, y0)
             c_syms = sorted(
                 general_sol.free_symbols - {x} - rhs_expr.free_symbols,
-                key=lambda s: s.name,
+                key=str,
             )
             if not c_syms:
                 raise
             c_sym = c_syms[0]
             eq_ic = (general_sol.lhs - general_sol.rhs).subs({y_func: y0, x: x0})
             c_vals = sp.solve(eq_ic, c_sym)
-            if not c_vals:
+            if not isinstance(c_vals, list) or not c_vals:
                 raise ValueError(f"Could not satisfy initial condition y({x0}) = {y0}.")
             particular_sol = sp.Eq(
                 sp.simplify(general_sol.lhs.subs(c_sym, c_vals[0])),
                 sp.simplify(general_sol.rhs.subs(c_sym, c_vals[0])),
+                evaluate=False,
             )
 
     target = particular_sol if particular_sol is not None else general_sol
@@ -191,10 +197,10 @@ def solve_exact(
     ics: Optional[Tuple[Any, Any]] = None,
 ) -> Dict[str, Any]:
     """Solve an exact ODE M(x, y) dx + N(x, y) dy = 0 by potential integration."""
-    dM_dy = sp.simplify(sp.diff(M, y_sym))
-    dN_dx = sp.simplify(sp.diff(N, x))
+    dM_dy: Any = sp.simplify(sp.diff(M, y_sym))
+    dN_dx: Any = sp.simplify(sp.diff(N, x))
     exact_diff = sp.simplify(dM_dy - dN_dx)
-    is_exact = bool(exact_diff == 0 or exact_diff.equals(0))
+    is_exact = _is_zero(exact_diff)
 
     if not is_exact:
         return {
@@ -209,23 +215,26 @@ def solve_exact(
             "is_valid": False,
         }
 
-    int_M = sp.integrate(M, x)
+    int_M: Any = sp.integrate(M, x)
     g_prime = sp.simplify(N - sp.diff(int_M, y_sym))
-    g_y = sp.integrate(g_prime, y_sym)
-    potential = sp.simplify(int_M + g_y)
+    g_y: Any = sp.integrate(g_prime, y_sym)
+    potential: Any = sp.simplify(int_M + g_y)
 
     c_sym = sp.Symbol("C")
-    general_sol: Any = sp.Eq(potential, c_sym)
+    general_sol: Any = sp.Eq(potential, c_sym, evaluate=False)
     particular_sol: Any = None
     c_val: Any = None
 
     if ics is not None:
         x0, y0 = _to_sympy_val(ics[0]), _to_sympy_val(ics[1])
         c_val = sp.simplify(potential.subs({x: x0, y_sym: y0}))
-        particular_sol = sp.Eq(potential, c_val)
+        particular_sol = sp.Eq(potential, c_val, evaluate=False)
 
     y_func = sp.Function(y_sym.name)(x)
-    ode_lhs = M.subs(y_sym, y_func) + N.subs(y_sym, y_func) * sp.Derivative(y_func, x)
+    ode_lhs = sp.Add(
+        M.subs(y_sym, y_func),
+        sp.Mul(N.subs(y_sym, y_func), sp.Derivative(y_func, x)),
+    )
     ode_rhs = sp.Integer(0)
     target = particular_sol if particular_sol is not None else general_sol
     residual, is_valid = check_substitution(ode_lhs, ode_rhs, y_func, target, x)
@@ -255,11 +264,11 @@ def solve_linear_if(
     ode_lhs = sp.Derivative(y_func, x) + P * y_func
     ode_rhs = Q
 
-    mu = sp.simplify(sp.exp(sp.integrate(P, x)))
+    mu: Any = sp.simplify(sp.exp(sp.integrate(P, x)))
     c_sym = sp.Symbol("C")
-    rhs_integral = sp.integrate(mu * Q, x)
-    gen_expr = sp.simplify((rhs_integral + c_sym) / mu)
-    general_sol: Any = sp.Eq(y_func, gen_expr)
+    rhs_integral: Any = sp.integrate(mu * Q, x)
+    gen_expr: Any = sp.simplify((rhs_integral + c_sym) / mu)
+    general_sol: Any = sp.Eq(y_func, gen_expr, evaluate=False)
 
     particular_sol: Any = None
     c_val: Any = None
@@ -267,12 +276,12 @@ def solve_linear_if(
 
     if ics is not None:
         x0, y0 = _to_sympy_val(ics[0]), _to_sympy_val(ics[1])
-        c_solutions = sp.solve(sp.Eq(gen_expr.subs(x, x0), y0), c_sym)
-        if not c_solutions:
+        c_solutions = sp.solve(gen_expr.subs(x, x0) - y0, c_sym)
+        if not isinstance(c_solutions, list) or not c_solutions:
             raise ValueError(f"Could not solve for constant C with y({x0}) = {y0}.")
         c_val = sp.simplify(c_solutions[0])
         target_expr = sp.simplify(gen_expr.subs(c_sym, c_val))
-        particular_sol = sp.Eq(y_func, target_expr)
+        particular_sol = sp.Eq(y_func, target_expr, evaluate=False)
 
     residual, is_valid = check_substitution(ode_lhs, ode_rhs, y_func, target_expr, x)
 
@@ -293,9 +302,11 @@ def solve_linear_if(
 # Interactive CLI (bottom half)
 # ---------------------------------------------------------------------------
 
-def _format_eq(eq: sp.Eq) -> str:
-    """Format a SymPy Eq cleanly as 'lhs = rhs' with y(x) shown as y."""
-    return style_math(f"{eq.lhs} = {eq.rhs}")
+def _format_eq(eq: Any) -> str:
+    """Format a SymPy Eq cleanly as 'lhs = rhs'."""
+    if isinstance(eq, sp.Eq):
+        return style_math(f"{eq.lhs} = {eq.rhs}")
+    return style_math(str(eq))
 
 
 def _prompt_optional_ics() -> Optional[Tuple[float, float]]:
@@ -305,7 +316,7 @@ def _prompt_optional_ics() -> Optional[Tuple[float, float]]:
     return None
 
 
-def _print_check(residual: sp.Expr, is_valid: bool) -> None:
+def _print_check(residual: Any, is_valid: bool) -> None:
     """Display the substitution verification result."""
     if is_valid:
         print(style_success(f"    LHS - RHS = {residual}  [VERIFIED: LHS - RHS == 0]"))
