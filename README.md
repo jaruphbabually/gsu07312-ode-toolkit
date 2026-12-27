@@ -7,7 +7,7 @@ A Python 3.9+ command-line toolkit for solving, verifying, and plotting ordinary
 | **Module** | Differential Equations (`GSU 07312`) |
 | **Institution** | Arusha Technical College |
 | **Lecturer** | Beatrice Michael |
-| **Team Size** | 8-person student team |
+| **Group** | Group 6 |
 | **Submission Deadline** | 8 January 2027 |
 | **Language** | Python 3.9+ |
 
